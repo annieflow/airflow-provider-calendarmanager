@@ -1,10 +1,11 @@
 /*! SPDX-License-Identifier: Apache-2.0 */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../src/App";
 import PluginComponent from "../src/main";
 import { THANKSGIVING, fakeServer, viewer, weekdays } from "./helpers";
+import { render } from "./render";
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -36,6 +36,11 @@ lists every saved timetable and the Dags that use it.
 
 ![Every saved timetable, how it runs and the Dags that use it](docs/img/all-timetables.png)
 
+The page is built from Airflow's React plugin template and uses the Airflow UI's own theme, so it follows the UI's
+light and dark modes:
+
+![The Timetable designer page in dark mode](docs/img/schedule-editor-dark.png)
+
 ## What it handles
 
 - **The scheduler / Dag processor race.** Both processes evaluate timetables, and with custom timetables a run can be
@@ -52,7 +57,7 @@ Requires Airflow 3.0 or later (the Timetable designer page needs 3.1) and Python
 image or environment that every Airflow component uses (API server, scheduler, Dag processor, workers):
 
 ```bash
-pip install "airflow-provider-calendarmanager @ git+https://github.com/annieflow/airflow-provider-calendarmanager@v0.1.0"
+pip install "airflow-provider-calendarmanager @ git+https://github.com/annieflow/airflow-provider-calendarmanager@v0.2.0"
 ```
 
 On a Docker-based deployment, add the same requirement to the image (for example in `requirements.txt`).

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "airflow-provider-calendarmanager"
-version = "0.1.0"
+version = "0.2.0"
 description = "Calendar timetables for Apache Airflow and a Timetable designer page in the Airflow UI"
 readme = "README.md"
 license = "Apache-2.0"
