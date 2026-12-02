@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+!src/calendarmanager/plugins/www/dist/
+node_modules/
+.pnpm-store/
+.DS_Store

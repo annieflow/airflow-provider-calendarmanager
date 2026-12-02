@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW: "3.4.0"
+      PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install Airflow with its constraints, then this package
+        run: |
+          pip install "apache-airflow==$AIRFLOW" \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-$AIRFLOW/constraints-$PYTHON.txt"
+          pip install -e ".[test]"
+      - name: Unit tests
+        run: pytest -q --timeout=400
+
+  page:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/calendarmanager/plugins/www
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test

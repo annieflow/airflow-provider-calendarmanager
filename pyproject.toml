@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "airflow-provider-calendarmanager"
+version = "0.1.0"
+description = "Calendar timetables for Apache Airflow and a Timetable designer page in the Airflow UI"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Annie Friedman" }]
+keywords = ["airflow", "airflow-provider", "timetable", "scheduling", "holidays", "calendar"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: Apache Airflow",
+    "Framework :: Apache Airflow :: Provider",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+requires-python = ">=3.11"
+dependencies = [
+    # Timetables need Airflow 3.0; the Timetable designer page (a React plugin) needs Airflow 3.1.
+    "apache-airflow>=3.0.0",
+    "apache-airflow-providers-common-compat>=1.22.0",
+    "pendulum>=3.0.0",
+    "python-dateutil>=2.8.0",
+    # Used by BusinessDayTimetable only (holiday-aware business-day offsets).
+    "pandas>=2.1.2",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-timeout", "time-machine>=2.19.0", "lunar_python>=1.4.4", "korean-lunar-calendar>=0.3.1", "holidays>=0.40", "hatchling"]
+
+[project.urls]
+"Source Code" = "https://github.com/annieflow/airflow-provider-calendarmanager"
+"Bug Tracker" = "https://github.com/annieflow/airflow-provider-calendarmanager/issues"
+
+[project.entry-points."apache_airflow_provider"]
+provider_info = "calendarmanager.get_provider_info:get_provider_info"
+
+[project.entry-points."airflow.plugins"]
+timetable_designer = "calendarmanager.plugins.timetable_designer:TimetableDesignerPlugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/calendarmanager"]
+# The page's built bundle is committed (plugins/www/dist), so installing needs no Node.js.
+artifacts = ["src/calendarmanager/plugins/www/dist"]
+exclude = [
+    "src/calendarmanager/plugins/www/node_modules",
+    "src/calendarmanager/plugins/www/.pnpm-store",
+]
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "src/calendarmanager/plugins/www/node_modules",
+    "src/calendarmanager/plugins/www/.pnpm-store",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["tests"]
+markers = ["db_test: uses the Airflow metadata database"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["AIR", "F", "B", "E9", "PLE"]
