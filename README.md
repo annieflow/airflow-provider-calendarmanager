@@ -53,8 +53,8 @@ light and dark modes:
 
 ## Install
 
-Requires Airflow 3.0 or later (the Timetable designer page needs 3.1) and Python 3.11 or later. Install it in the
-image or environment that every Airflow component uses (API server, scheduler, Dag processor, workers):
+Requires Airflow 3.4 or later and Python 3.11 or later. Install it in the image or environment that every Airflow
+component uses (API server, scheduler, Dag processor, workers):
 
 ```bash
 pip install "airflow-provider-calendarmanager @ git+https://github.com/annieflow/airflow-provider-calendarmanager@v0.2.0"
@@ -62,8 +62,11 @@ pip install "airflow-provider-calendarmanager @ git+https://github.com/annieflow
 
 On a Docker-based deployment, add the same requirement to the image (for example in `requirements.txt`).
 
-Airflow finds it through its provider entry point; there is nothing to copy into the plugins folder. Do not install
-it next to the Apache community version of this provider: both register the same page.
+Airflow finds it through its provider entry point; there is nothing to copy into the plugins folder. Then run
+`airflow db migrate`: the package keeps schedules and holidays in two tables of the metadata database
+(`calendarmanager_schedule`, `calendarmanager_holiday`), and Airflow's own migration step creates them. Every change
+made on the page is also written to Airflow's audit log (**Browse > Audit Logs**). Do not install it next to the
+Apache community version of this provider: both register the same page.
 
 ## Timetables in code
 
@@ -73,13 +76,18 @@ from pendulum import Time
 
 from calendarmanager.timetables import BusinessDayTimetable, ValidDayTimetable, WeekDayTimetable
 
-WeekDayTimetable(dag_id="x", days_of_the_week=[pendulum.FRIDAY], times=[Time(17, 0)], week_interval=2, timezone="Europe/London")
-ValidDayTimetable(dag_id="x", valid_indices=[1, 15], time=Time(6, 0), months=[1, 4, 7, 10], timezone="America/Chicago")
+WeekDayTimetable(
+    dag_id="x",
+    days_of_the_week=[pendulum.FRIDAY],
+    times=[Time(17, 0)],
+    week_interval=2,
+    timezone="Europe/London",
+)
+ValidDayTimetable(
+    dag_id="x", valid_indices=[1, 15], time=Time(6, 0), months=[1, 4, 7, 10], timezone="America/Chicago"
+)
 BusinessDayTimetable(dag_id="x", business_days_index=[1], from_end=True, hour=18, timezone="America/New_York")
 ```
-
-`calendarmanager/example_dags/timetable_designer_checks.py` creates a paused check Dag for every schedule saved on
-the page; copy it into your Dags folder to use it.
 
 ## Settings
 
@@ -87,7 +95,7 @@ In the `[calendarmanager]` section of the Airflow configuration (or `AIRFLOW__CA
 
 | Option | Default | |
 |---|---|---|
-| `store` | empty | `database` (two Airflow Variables) or `files`; empty picks `files` when `data_dir` is set |
+| `store` | empty | `database` (the package's tables in the metadata database) or `files`; empty picks `files` when `data_dir` is set |
 | `data_dir` | empty | a directory every Airflow component mounts, for the `files` store and holidays files |
 | `refresh_seconds` | `5` | how often a process re-reads the saved schedules |
 

@@ -1,7 +1,7 @@
 """
 Concurrent saves from several processes against PostgreSQL (what production Airflow uses): the row lock makes every
-read-modify-write of a Variable wait for the previous one, and the first save that creates the Variable is retried
-when another process created it at the same moment. Nothing is lost.
+read-modify-write of the schedule rows wait for the previous one, and a save that inserts a row another writer inserted
+first is retried. Nothing is lost.
 
 Needs a PostgreSQL database it may migrate and write to:
     TIMETABLE_DESIGNER_TEST_POSTGRES=postgresql+psycopg2://postgres:pw@127.0.0.1:55432/airflow pytest dev/integration_tests/test_postgres_concurrency.py
@@ -48,7 +48,13 @@ def test_concurrent_writers_in_separate_processes_lose_nothing(tmp_path):
     run = lambda *args: subprocess.run([sys.executable, *args], env=env, capture_output=True, text=True)  # noqa: E731
     migrated = run("-m", "airflow", "db", "migrate")
     assert migrated.returncode == 0, migrated.stderr[-2000:]
-    reset = run("-c", "from airflow.models.variable import Variable\nfor k in ('timetable_designer_schedules',): Variable.delete(k)")
+    reset = run(
+        "-c",
+        "from sqlalchemy import delete\n"
+        "from calendarmanager.models.tables import ScheduleModel\n"
+        "from airflow.utils.session import create_session\n"
+        "with create_session() as session:\n    session.execute(delete(ScheduleModel))",
+    )
     assert reset.returncode == 0, reset.stderr[-1500:]
     script = tmp_path / "writer.py"
     script.write_text(WRITER)

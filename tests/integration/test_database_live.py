@@ -2,10 +2,12 @@
 The database storage end to end, in a real Airflow: API server, Dag processor, scheduler and a LocalExecutor worker,
 as separate processes sharing only the metadata database (no data directory at all).
 
-* a schedule saved through the page's API reaches the Dag processor, which parses the Dag file with direct database
-  access blocked (it reads the Variable through the Task SDK);
-* an edit made afterwards reaches the parsed Dag without a restart or a deploy;
-* a task on the worker, where direct database access is blocked too, loads the Dag file and reads the schedule.
+* a schedule saved through the page's API (it goes to the provider's tables) is described in the Dag list: the Dag
+  file is parsed with direct database access blocked, so it reads nothing, and the Dag processor's main process
+  looks the schedule up;
+* an edit made afterwards reaches the Dag without a restart or a deploy;
+* a task on the worker, where direct database access is blocked too, loads the Dag file and cannot read the tables;
+* a Dag that names a schedule that was never saved still loads.
 """
 
 import json
@@ -47,7 +49,7 @@ with DAG("{DAG_ID}", schedule=NamedScheduleTimetable("db_daily"), start_date=pen
     def read_the_schedule_on_the_worker():
         from calendarmanager.timetables import store
         assert not store.orm_allowed(), "expected Airflow to block direct database access in a task"
-        return store.get_schedule("db_daily")["times"]
+        return store.can_read()
 
     read_the_schedule_on_the_worker()
 '''
@@ -196,7 +198,7 @@ def test_an_edit_on_the_page_reaches_the_parsed_dag_without_a_restart(airflow):
     wait_for("the edit to reach the Dag", lambda: "at 07:30 America/Chicago" in (dag(airflow) or {}).get("timetable_summary", ""), airflow["logs"], 120)
 
 
-def test_a_task_on_the_worker_loads_the_dag_and_reads_the_schedule(airflow):
+def test_a_task_on_the_worker_loads_the_dag_and_cannot_read_the_tables(airflow):
     base, token = airflow["base"], airflow["token"]
     wait_for("the Dag to be parsed", lambda: dag(airflow), airflow["logs"])
     assert request(base, f"/api/v2/dags/{DAG_ID}", "PATCH", token, {"is_paused": False})[0] == 200
@@ -211,7 +213,7 @@ def test_a_task_on_the_worker_loads_the_dag_and_reads_the_schedule(airflow):
     assert wait_for("the Dag run to finish", finished, airflow["logs"]) == "success"
     path = f"/api/v2/dags/{DAG_ID}/dagRuns/{run_id}/taskInstances/read_the_schedule_on_the_worker/xcomEntries/return_value"
     status, xcom = request(base, path, token=token)
-    assert status == 200 and xcom["value"] in (["07:30"], ["06:00"], '["07:30"]', '["06:00"]'), xcom
+    assert status == 200 and xcom["value"] in (False, "false", "False"), xcom
 
 
 def test_all_timetables_lists_each_saved_timetable_with_the_dags_that_use_it(airflow):

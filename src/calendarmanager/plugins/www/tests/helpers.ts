@@ -17,7 +17,7 @@ export const editor: Info = {
   user: "test_user",
   can_edit: true,
   storage: "database",
-  stored_in: "the Airflow Variable 'timetable_designer_schedules'",
+  stored_in: "the table 'calendarmanager_schedule' in the Airflow metadata database",
   shared_storage: true,
 };
 export const viewer: Info = { ...editor, user: "viewer", can_edit: false };
@@ -38,6 +38,7 @@ export const weekdays: Saved = {
   business_hours: null,
   rule: { type: "weekly", days: [0, 1, 2, 3, 4], week_interval: 1, week_offset: 0 },
   skip_holidays: false,
+  holidays: [],
   description_text:
     "every Monday, Tuesday, Wednesday, Thursday, Friday at 08:00 Europe/Berlin (daylight saving time observed)",
 };
